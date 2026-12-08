@@ -445,7 +445,8 @@ public static class ConfigurationLoader
         bool? PreferV2,
         bool? AccessTokenOnly,
         bool? UseHostnameFromCallback,
-        string? AdditionalElements
+        string? AdditionalElements,
+        string? AllowedCallbackHostnames
     );
 
     /// <summary>

@@ -71,7 +71,17 @@ public static class CompleteLogin
         {
             var althostname = context.Request.Query["hostname"].FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(althostname))
-                authurl = new UriBuilder(authurl) { Host = althostname }.Uri.ToString();
+            {
+                // The hostname from the request is only used to choose between 
+                // the hostnames configured for the service and cannot be arbitrary
+                var allowedHostname = (service.AllowedCallbackHostnames ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Append(new Uri(authurl).Host)
+                    .FirstOrDefault(x => string.Equals(x, althostname, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new UserReportedHttpException("The hostname in the callback is not allowed for this service");
+
+                authurl = new UriBuilder(authurl) { Host = allowedHostname }.Uri.ToString();
+            }
         }
 
         var content = new FormUrlEncodedContent(req.Select(x => new KeyValuePair<string, string>(x.Item1, x.Item2)));

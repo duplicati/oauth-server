@@ -184,6 +184,7 @@ public sealed record ApplicationConfiguration(
 /// <param name="PreferV2">The provider is preferable using v2 tokens</param>
 /// <param name="AccessTokenOnly">The provider only returns an access token</param>
 /// <param name="AdditionalElements">Any additional data reported from the provider</param>
+/// <param name="AllowedCallbackHostnames">Comma separated list of hostnames that are accepted when <c>UseHostnameFromCallback</c> is set</param>
 public sealed record ServiceDefault(
     string Id,
     string Name = "",
@@ -203,7 +204,8 @@ public sealed record ServiceDefault(
     bool PreferV2 = false,
     bool AccessTokenOnly = false,
     bool UseHostnameFromCallback = false,
-    string? AdditionalElements = null
+    string? AdditionalElements = null,
+    string? AllowedCallbackHostnames = null
 );
 
 /// <summary>
@@ -230,6 +232,7 @@ public sealed record ServiceDefault(
 /// <param name="AccessTokenOnly">The provider only returns an access token</param>
 /// <param name="UseHostnameFromCallback">Use the hostname from the callback in the AuthUrl</param>
 /// <param name="AdditionalElements">Any additional data reported from the provider</param>
+/// <param name="AllowedCallbackHostnames">Comma separated list of hostnames that are accepted when <c>UseHostnameFromCallback</c> is set</param>
 public sealed record ServiceConfiguration(
     string Id,
     string Name,
@@ -251,5 +254,6 @@ public sealed record ServiceConfiguration(
     bool PreferV2,
     bool AccessTokenOnly,
     bool UseHostnameFromCallback,
-    string? AdditionalElements
+    string? AdditionalElements,
+    string? AllowedCallbackHostnames
 );

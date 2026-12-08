@@ -119,7 +119,9 @@ public static class DefaultConfigurations
         ServiceLink: "https://pcloud.com/",
         AccessTokenOnly: true,
         UseHostnameFromCallback: true,
-        AdditionalElements: "locationid,hostname"
+        AdditionalElements: "locationid,hostname",
+        // The regional API hosts that pCloud reports in the callback (US and EU)
+        AllowedCallbackHostnames: "api.pcloud.com,eapi.pcloud.com"
     );
 
 
