@@ -3,6 +3,7 @@ using Microsoft.Extensions.FileProviders;
 using OAuthServer;
 using BetterStack.Logs.Serilog;
 using Serilog;
+using Serilog.Events;
 
 var appconfig = ConfigurationLoader.LoadApplicationConfiguration(args);
 var renderers = ConfigurationLoader.LoadRenderers(appconfig);
@@ -34,6 +35,8 @@ var appContext = new ApplicationContext(
 
 var builder = WebApplication.CreateBuilder(args);
 var logConfiguration = new LoggerConfiguration()
+    // Each request is logged when it starts and when it finishes; skip the endpoint entries in between
+    .MinimumLevel.Override("Microsoft.AspNetCore.Routing.EndpointMiddleware", LogEventLevel.Warning)
     .WriteTo.Console();
 builder.Host.UseSerilog();
 
@@ -147,6 +150,44 @@ app.UseExceptionHandler(app =>
         await context.Response.WriteAsync(body);
     });
 });
+
+// Rejected requests are expected outcomes of bad input, not server faults.
+// They are handled here, inside the exception handler above, so they are logged as warnings
+// and never reach the handler's error-level "unhandled exception" log entry.
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (UserReportedHttpException ex) when (!context.Response.HasStarted)
+    {
+        Log.Warning(ex.InnerException, "Request {Method} {Path} rejected with {StatusCode}: {Reason}",
+            context.Request.Method, context.Request.Path.Value, (int)ex.StatusCode, ex.Message);
+
+        await WriteRejectionAsync(context, (int)ex.StatusCode, ex.Message);
+    }
+    catch (BadHttpRequestException ex) when (!context.Response.HasStarted)
+    {
+        // Malformed requests, such as an unreadable or too large form; the details are only logged
+        Log.Warning("Request {Method} {Path} rejected with {StatusCode}: {Reason}",
+            context.Request.Method, context.Request.Path.Value, ex.StatusCode, ex.Message);
+
+        await WriteRejectionAsync(context, ex.StatusCode, "Bad request");
+    }
+});
+
+static Task WriteRejectionAsync(HttpContext context, int statusCode, string reason)
+{
+    context.Response.Clear();
+    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers["X-Reason"] = reason;
+    context.Response.Headers["Access-Control-Expose-Headers"] = "X-Reason";
+    context.Response.StatusCode = statusCode;
+    context.Response.ContentType = "text/plain";
+
+    return context.Response.WriteAsync(reason);
+}
 
 Log.Information("Starting OAuth Server at {Url}", appconfig.Hostname);
 

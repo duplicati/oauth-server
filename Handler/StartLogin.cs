@@ -22,7 +22,7 @@ public static class StartLogin
         var id = context.Request.Query["id"].FirstOrDefault();
         var service = appContext.Services.GetValueOrDefault(id ?? string.Empty);
         if (service == null)
-            throw new Exception($"No service found for: {id}");
+            throw new UserReportedHttpException("Service not supported");
 
         // Pass the fetch token if we are set up
         var token = context.Request.Query["token"].FirstOrDefault();

@@ -30,11 +30,11 @@ public static class CompleteLogin
         var token = context.Request.Query["token"].FirstOrDefault();
 
         if (string.IsNullOrEmpty(stateKey) || string.IsNullOrEmpty(code))
-            throw new Exception("Missing state or code in callback");
+            throw new UserReportedHttpException("Missing state or code in callback");
 
         var state = appContext.ActiveRequests.GetValue(stateKey);
         if (state == null)
-            throw new Exception("State is expired or invalid");
+            throw new UserReportedHttpException("State is expired or invalid");
 
         var service = appContext.Services.GetValueOrDefault(state.ServiceId);
         if (service == null)
@@ -87,7 +87,7 @@ public static class CompleteLogin
         var content = new FormUrlEncodedContent(req.Select(x => new KeyValuePair<string, string>(x.Item1, x.Item2)));
         using var data = await appContext.HttpClient.PostAsync(authurl, content, context.RequestAborted);
         var json = await data.Content.ReadAsStringAsync(context.RequestAborted);
-        data.EnsureSuccessStatusCode();
+        ProviderResponse.EnsureAccepted(data, json, "The authorization code was rejected by the provider");
 
         if (service.AccessTokenOnly)
         {

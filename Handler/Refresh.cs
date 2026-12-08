@@ -17,7 +17,7 @@ public static class Refresh
     {
         string? authId;
         if (context.Request.Method == "POST")
-            authId = context.Request.Form["authid"].FirstOrDefault();
+            authId = context.Request.HasFormContentType ? context.Request.Form["authid"].FirstOrDefault() : null;
         else if (context.Request.Method == "GET")
             authId = context.Request.Query["authid"].FirstOrDefault();
         else
@@ -177,7 +177,7 @@ public static class Refresh
         var content = new FormUrlEncodedContent(req.Select(x => new KeyValuePair<string, string>(x.Item1, x.Item2)));
         using var data = await httpClient.PostAsync(service.AuthUrl, content, cancellationToken);
         var json = await data.Content.ReadAsStringAsync(cancellationToken: cancellationToken);
-        data.EnsureSuccessStatusCode();
+        ProviderResponse.EnsureAccepted(data, json, "The refresh token was rejected by the provider");
 
         var oauthresp = JsonSerializer.Deserialize<OAuthResponse>(json)
             ?? throw new Exception("Failed to read JSON response");

@@ -20,6 +20,9 @@ public static class CliTokenLogin
     /// <returns>The awaitable token</returns>
     public static async Task Handle(HttpContext context, ApplicationContext appContext)
     {
+        if (!context.Request.HasFormContentType)
+            throw new UserReportedHttpException("Invalid token");
+
         var serviceId = context.Request.Form["id"].FirstOrDefault() ?? string.Empty;
         var token = context.Request.Form["token"].FirstOrDefault();
         var fetchTokenKey = context.Request.Form["fetchtoken"].FirstOrDefault();
@@ -59,9 +62,10 @@ public static class CliTokenLogin
 
         var content = new FormUrlEncodedContent(req.Select(x => new KeyValuePair<string, string>(x.Item1, x.Item2)));
         using var data = await appContext.HttpClient.PostAsync(service.AuthUrl, content, context.RequestAborted);
-        data.EnsureSuccessStatusCode();
+        var json = await data.Content.ReadAsStringAsync(context.RequestAborted);
+        ProviderResponse.EnsureAccepted(data, json, "The token was rejected by the provider");
 
-        var resp = await data.Content.ReadFromJsonAsync<OAuthResponse>(cancellationToken: context.RequestAborted)
+        var resp = JsonSerializer.Deserialize<OAuthResponse>(json)
             ?? throw new Exception("Failed to deserialize JSON response");
 
         var authid = $"v2:{service.Id}:{resp.access_token}";

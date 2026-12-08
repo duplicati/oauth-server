@@ -15,7 +15,7 @@ public static class CompleteRevoke
     /// <returns>The awaitable token</returns>
     public static async Task Handle(HttpContext context, ApplicationContext appContext)
     {
-        string? authId = context.Request.Form["authid"].FirstOrDefault()
+        string? authId = (context.Request.HasFormContentType ? context.Request.Form["authid"].FirstOrDefault() : null)
             ?? context.Request.Headers["X-AuthID"].FirstOrDefault();
 
         if (string.IsNullOrEmpty(authId))
@@ -36,6 +36,7 @@ public static class CompleteRevoke
         }
 
         string result = "";
+        var statusCode = HttpStatusCode.BadRequest;
 
         try
         {
@@ -65,6 +66,7 @@ public static class CompleteRevoke
             catch
             {
                 result = "Error: Internal error, failed to revoke token";
+                statusCode = HttpStatusCode.InternalServerError;
                 throw;
             }
         }
@@ -77,10 +79,13 @@ public static class CompleteRevoke
 
         // No errors == success
         if (string.IsNullOrWhiteSpace(result))
+        {
             result = "Token is revoked";
+            statusCode = HttpStatusCode.OK;
+        }
 
         context.Response.ContentType = "text/html";
-        context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+        context.Response.StatusCode = (int)statusCode;
         await context.Response.WriteAsync(
             appContext.Render.Revoked(new TemplateRenderers.RevokedTemplateRenderArgs(
                 result
