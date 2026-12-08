@@ -1,0 +1,5 @@
+.btn-lg { margin: 10px; min-width: 300px; }
+.btn-lg > .btn-text { display: inline-block; padding: 10px; }
+ul { list-style-type: none; padding-left: 0px; }
+.jumbotron p.small-note, .small-note { font-size: small; }
+[hidden] { display: none !important; }

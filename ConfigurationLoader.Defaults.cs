@@ -17,7 +17,7 @@ public static class DefaultConfigurations
         LoginUrl: "https://login.live.com/oauth20_authorize.srf",
         Scope: "wl.offline_access wl.skydrive_update wl.skydrive",
         ServiceLink: "https://onedrive.live.com",
-        Notes: "<p style=\"font-size: small\">By using the OAuth login service for OneDrive you agree to the <a href=\"https://www.microsoft.com/en-us/servicesagreement\" target=\"_blank\">Microsoft Service Agreement</a> and <a href=\"https://privacy.microsoft.com/en-us/privacystatement\" target=\"_blank\">Microsoft Online Privacy Statement</a></p>"
+        Notes: "<p class=\"small-note\">By using the OAuth login service for OneDrive you agree to the <a href=\"https://www.microsoft.com/en-us/servicesagreement\" target=\"_blank\">Microsoft Service Agreement</a> and <a href=\"https://privacy.microsoft.com/en-us/privacystatement\" target=\"_blank\">Microsoft Online Privacy Statement</a></p>"
     );
 
     /// <summary>

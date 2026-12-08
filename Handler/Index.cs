@@ -40,14 +40,21 @@ public static class Index
                 x.ServiceLink,
                 x.BrandImage,
                 x.Notes
-            ));
+            ))
+            .ToList();
+
+        // Only accept a redirect id that matches one of the rendered providers,
+        // so arbitrary request data is never passed on to the page
+        var redirectId = context.Request.Query["redir"].FirstOrDefault();
+        if (!serviceItems.Any(x => string.Equals(x.Id, redirectId, StringComparison.Ordinal)))
+            redirectId = null;
 
         context.Response.ContentType = "text/html";
         context.Response.StatusCode = (int)HttpStatusCode.OK;
         await context.Response.WriteAsync(
             appContext.Render.Index(new TemplateRenderers.IndexTemplateRenderArgs(
-                context.Request.Query["redir"].FirstOrDefault(),
-                serviceItems.ToList()
+                redirectId,
+                serviceItems
             ))
         );
     }

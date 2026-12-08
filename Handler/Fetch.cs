@@ -7,6 +7,17 @@ namespace OAuthServer.Handler;
 public static class Fetch
 {
     /// <summary>
+    /// The allowed format for a JSONP callback name: dot-separated identifiers, such as <c>angular.callbacks._0</c>
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex ValidCallbackName =
+        new(@"\A[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The maximum length of a JSONP callback name
+    /// </summary>
+    private const int MaxCallbackNameLength = 128;
+
+    /// <summary>
     /// Handles a fetch request
     /// </summary>
     /// <param name="context">The http context</param>
@@ -40,6 +51,9 @@ public static class Fetch
         var cb = context.Request.Query["callback"].FirstOrDefault()
             ?? context.Request.Query["jsonp"].FirstOrDefault();
 
+        // The body is JSON, make sure it is never sniffed as something else
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+
         if (string.IsNullOrWhiteSpace(cb))
         {
             context.Response.ContentType = "application/json";
@@ -47,6 +61,10 @@ public static class Fetch
         }
         else
         {
+            // The callback is echoed into a script, so only accept a plain function reference
+            if (cb.Length > MaxCallbackNameLength || !ValidCallbackName.IsMatch(cb))
+                throw new UserReportedHttpException("Invalid callback name");
+
             context.Response.ContentType = "application/javascript";
             return context.Response.WriteAsync($"{cb}({inner})");
         }

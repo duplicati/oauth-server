@@ -56,6 +56,30 @@ if (Directory.Exists(le_path))
     });
 }
 
+// Security headers for all responses.
+// The policy allows no inline scripts or styles, so request data can never run as script.
+// Applied in OnStarting so they are also sent with error responses.
+const string contentSecurityPolicy =
+    "default-src 'none'; " +
+    "script-src 'self'; " +
+    "style-src 'self'; " +
+    "font-src 'self'; " +
+    "img-src 'self' data: https:; " +
+    "connect-src 'self'; " +
+    "form-action 'self'; " +
+    "base-uri 'none'";
+
+app.Use((context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers.ContentSecurityPolicy = contentSecurityPolicy;
+        return Task.CompletedTask;
+    });
+    return next(context);
+});
+
 /*
     // TODO: Implement this if it is still being used
     ('/token-state', TokenStateHandler),
