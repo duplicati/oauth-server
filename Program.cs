@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Extensions.FileProviders;
 using OAuthServer;
+using BetterStack.Logs.Serilog;
 using Serilog;
 
 var appconfig = ConfigurationLoader.LoadApplicationConfiguration(args);
@@ -38,6 +39,18 @@ builder.Host.UseSerilog();
 
 if (!string.IsNullOrWhiteSpace(appconfig.SeqLogUrl))
     logConfiguration = logConfiguration.WriteTo.Seq(appconfig.SeqLogUrl, apiKey: appconfig.SeqLogApiKey);
+
+if (!string.IsNullOrWhiteSpace(appconfig.BetterStackSourceToken))
+{
+    // The ingesting endpoint is specific to the source; it can be given as a hostname or a full url
+    var betterStackEndpoint = appconfig.BetterStackEndpoint;
+    if (!string.IsNullOrWhiteSpace(betterStackEndpoint) && !betterStackEndpoint.Contains("://"))
+        betterStackEndpoint = $"https://{betterStackEndpoint}";
+
+    logConfiguration = string.IsNullOrWhiteSpace(betterStackEndpoint)
+        ? logConfiguration.WriteTo.BetterStack(sourceToken: appconfig.BetterStackSourceToken)
+        : logConfiguration.WriteTo.BetterStack(sourceToken: appconfig.BetterStackSourceToken, betterStackEndpoint: betterStackEndpoint);
+}
 
 Log.Logger = logConfiguration
     .CreateLogger();

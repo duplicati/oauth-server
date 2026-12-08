@@ -24,6 +24,8 @@ Optional environment variables:
 - `STORAGE`: a connection string for indicating where the V1 tokens are stored. If not set, all connections will use V2.
 - `SEQ_URL`: url for logging to Seq
 - `SEQ_APIKEY`: API key for logging to Seq
+- `BETTERSTACK_SOURCE_TOKEN`: source token for logging to [Better Stack](https://betterstack.com/logs); logging to Better Stack is enabled when this is set
+- `BETTERSTACK_ENDPOINT`: the ingesting host shown for the source in Better Stack. Example: `s123456.eu-nbg-2.betterstackdata.com`
 
 ## ASP.Net variables
 

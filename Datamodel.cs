@@ -149,6 +149,8 @@ public sealed record TemplateRenderers(
 /// <param name="CustomPrivacyPolicyUrl">Url for a custom privacy policy</param>
 /// <param name="SeqLogUrl">Url for Seq log destination</param>
 /// <param name="SeqLogApiKey">Optional API key for logging to Seq</param>
+/// <param name="BetterStackSourceToken">Source token for logging to Better Stack</param>
+/// <param name="BetterStackEndpoint">Ingesting endpoint for logging to Better Stack</param>
 public sealed record ApplicationConfiguration(
     string Hostname,
     string AppName,
@@ -160,7 +162,9 @@ public sealed record ApplicationConfiguration(
     string StorageString,
     string CustomPrivacyPolicyUrl,
     string SeqLogUrl,
-    string SeqLogApiKey
+    string SeqLogApiKey,
+    string BetterStackSourceToken,
+    string BetterStackEndpoint
 );
 
 /// <summary>

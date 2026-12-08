@@ -78,6 +78,16 @@ public static class ConfigurationLoader
     private const string SeqApiKeyEnvKey = "SEQ_APIKEY";
 
     /// <summary>
+    /// The environment key for the Better Stack source token
+    /// </summary>
+    private const string BetterStackSourceTokenEnvKey = "BETTERSTACK_SOURCE_TOKEN";
+
+    /// <summary>
+    /// The environment key for the Better Stack ingesting endpoint
+    /// </summary>
+    private const string BetterStackEndpointEnvKey = "BETTERSTACK_ENDPOINT";
+
+    /// <summary>
     /// The service configuration resource filename
     /// </summary>
     private const string ConfigResourceFilename = "config.json";
@@ -259,6 +269,8 @@ public static class ConfigurationLoader
     /// <param name="PrivacyPolicy">The URL to the privacy policy</param>
     /// <param name="SeqUrl">The Seq logging URL</param>
     /// <param name="SeqApiKey">The Seq API key</param>
+    /// <param name="BetterStackSourceToken">The Better Stack source token</param>
+    /// <param name="BetterStackEndpoint">The Better Stack ingesting endpoint</param>
     /// <param name="ListenPorts">The port to listen on</param>
     private sealed record CommandLineArguments(
         string? Hostname,
@@ -272,6 +284,8 @@ public static class ConfigurationLoader
         string? PrivacyPolicy,
         string? SeqUrl,
         string? SeqApiKey,
+        string? BetterStackSourceToken,
+        string? BetterStackEndpoint,
         int? ListenPorts,
         string? ListenUrls,
         string? CertificatePath,
@@ -287,6 +301,8 @@ public static class ConfigurationLoader
         { nameof(CommandLineArguments.PrivacyPolicy), PrivacyPolicyEnvKey },
         { nameof(CommandLineArguments.SeqUrl), SeqUrlEnvKey },
         { nameof(CommandLineArguments.SeqApiKey), SeqApiKeyEnvKey },
+        { nameof(CommandLineArguments.BetterStackSourceToken), BetterStackSourceTokenEnvKey },
+        { nameof(CommandLineArguments.BetterStackEndpoint), BetterStackEndpointEnvKey },
         { nameof(CommandLineArguments.ListenPorts), "ASPNETCORE_HTTP_PORTS" },
         { nameof(CommandLineArguments.ListenUrls), "ASPNETCORE_URLS" },
         { nameof(CommandLineArguments.CertificatePath), "ASPNETCORE_Kestrel__Certificates__Default__Path" },
@@ -312,6 +328,8 @@ public static class ConfigurationLoader
             new Option<string>(["--privacy-policy"],  description: "The URL to the privacy policy"),
             new Option<string>(["--seq-url"],  description: "The Seq logging URL"),
             new Option<string>(["--seq-apikey"],  description: "The Seq API key"),
+            new Option<string>(["--betterstack-source-token"],  description: "The Better Stack source token"),
+            new Option<string>(["--betterstack-endpoint"],  description: "The Better Stack ingesting endpoint"),
             new Option<int?>(["--listen-ports"],  description: "The port to listen on", getDefaultValue: () => null),
             new Option<string>(["--listen-urls"],  description: "The URL to listen on", getDefaultValue: () => "http://localhost:8080"),
             new Option<string>(["--certificate-path"],  description: "The path to the certificate file"),
@@ -398,7 +416,9 @@ public static class ConfigurationLoader
             Environment.GetEnvironmentVariable(PrivacyPolicyEnvKey) ?? string.Empty,
 
             Environment.GetEnvironmentVariable(SeqUrlEnvKey) ?? string.Empty,
-            Environment.GetEnvironmentVariable(SeqApiKeyEnvKey) ?? string.Empty
+            Environment.GetEnvironmentVariable(SeqApiKeyEnvKey) ?? string.Empty,
+            Environment.GetEnvironmentVariable(BetterStackSourceTokenEnvKey) ?? string.Empty,
+            Environment.GetEnvironmentVariable(BetterStackEndpointEnvKey) ?? string.Empty
         );
 
         if (string.IsNullOrWhiteSpace(settings.Hostname))
