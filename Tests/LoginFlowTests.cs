@@ -66,6 +66,25 @@ public class LoginFlowTests
         });
     }
 
+    [TestCase("graph", "login.microsoftonline.com", "prompt", "select_account")]
+    [TestCase("dbx", "www.dropbox.com", "force_reapprove", "true")]
+    [TestCase("dbx", "www.dropbox.com", "token_access_type", "offline")]
+    [TestCase("goog", "accounts.google.com", "approval_prompt", "force")]
+    [TestCase("goog", "accounts.google.com", "access_type", "offline")]
+    public async Task Login_AsksTheProviderToAlwaysInvolveTheUser(string serviceId, string host, string parameter, string value)
+    {
+        // Without these, a provider can complete a login for a signed-in user without showing anything
+        var login = await m_app.StartLoginAsync(serviceId);
+        var query = TestApp.Query(login.Location);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(login.Location.Host, Is.EqualTo(host));
+            Assert.That(query.GetValueOrDefault(parameter), Is.EqualTo(value));
+            Assert.That(query["redirect_uri"], Is.EqualTo(TestApp.CallbackUrl));
+        });
+    }
+
     [TestCase("nosuchservice")]
     [TestCase("")]
     [TestCase("unsetid")]

@@ -30,6 +30,7 @@ public static class DefaultConfigurations
         AuthUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/token",
         LoginUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         Scope: "offline_access Files.ReadWrite",
+        ExtraUrl: "&prompt=select_account",
         ServiceLink: "https://onedrive.live.com"
     );
 
@@ -88,7 +89,7 @@ public static class DefaultConfigurations
         AuthUrl: "https://api.dropboxapi.com/oauth2/token",
         LoginUrl: "https://www.dropbox.com/oauth2/authorize",
         Scope: "files.content.write files.content.read files.metadata.read files.metadata.write",
-        ExtraUrl: "&token_access_type=offline",
+        ExtraUrl: "&token_access_type=offline&force_reapprove=true",
         ServiceLink: "https://dropbox.com",
         NoStateForTokenRequest: true,
         NoRedirectUriForRefreshRequest: true
