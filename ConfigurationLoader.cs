@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.CommandLine;
-using System.CommandLine.NamingConventionBinder;
 using System.Reflection;
 using HandlebarsDotNet;
 namespace OAuthServer;
@@ -315,28 +314,50 @@ public static class ConfigurationLoader
     /// <returns></returns>
     private static Command CreateCommand()
     {
+        var hostname = new Option<string>("--hostname") { Description = "The hostname to listen on", DefaultValueFactory = _ => "localhost" };
+        var appname = new Option<string>("--appname") { Description = "The name of the application", DefaultValueFactory = _ => "Duplicati" };
+        var displayname = new Option<string>("--displayname") { Description = "The display name of the application", DefaultValueFactory = _ => "Duplicati OAuth Handler" };
+        var services = new Option<string>("--services") { Description = "The services to enable" };
+        var secrets = new Option<string>("--secrets") { Description = "The secrets file" };
+        var secretsPassphrase = new Option<string>("--secrets-passphrase") { Description = "The passphrase to decrypt the secrets file" };
+        var configfile = new Option<string>("--configfile") { Description = "The configuration file" };
+        var storage = new Option<string>("--storage") { Description = "The storage destination", DefaultValueFactory = _ => "file://./tokens?pathmapped=true" };
+        var privacyPolicy = new Option<string>("--privacy-policy") { Description = "The URL to the privacy policy" };
+        var seqUrl = new Option<string>("--seq-url") { Description = "The Seq logging URL" };
+        var seqApiKey = new Option<string>("--seq-apikey") { Description = "The Seq API key" };
+        var betterStackSourceToken = new Option<string>("--betterstack-source-token") { Description = "The Better Stack source token" };
+        var betterStackEndpoint = new Option<string>("--betterstack-endpoint") { Description = "The Better Stack ingesting endpoint" };
+        var listenPorts = new Option<int?>("--listen-ports") { Description = "The port to listen on" };
+        var listenUrls = new Option<string>("--listen-urls") { Description = "The URL to listen on", DefaultValueFactory = _ => "http://localhost:8080" };
+        var certificatePath = new Option<string>("--certificate-path") { Description = "The path to the certificate file" };
+        var certificatePassword = new Option<string>("--certificate-password") { Description = "The password for the certificate file" };
+
         var command = new Command("run", "Starts the OAuth server")
         {
-            new Option<string>(["--hostname"], description: "The hostname to listen on", getDefaultValue: () => "localhost"),
-            new Option<string>(["--appname"],  description: "The name of the application", getDefaultValue: () => "Duplicati"),
-            new Option<string>(["--displayname"],  description: "The display name of the application", getDefaultValue: () => "Duplicati OAuth Handler"),
-            new Option<string>(["--services"],  description: "The services to enable"),
-            new Option<string>(["--secrets"],  description: "The secrets file"),
-            new Option<string>(["--secrets-passphrase"],  description: "The passphrase to decrypt the secrets file"),
-            new Option<string>(["--configfile"],  description: "The configuration file"),
-            new Option<string>(["--storage"],  description: "The storage destination", getDefaultValue: () => "file://./tokens?pathmapped=true"),
-            new Option<string>(["--privacy-policy"],  description: "The URL to the privacy policy"),
-            new Option<string>(["--seq-url"],  description: "The Seq logging URL"),
-            new Option<string>(["--seq-apikey"],  description: "The Seq API key"),
-            new Option<string>(["--betterstack-source-token"],  description: "The Better Stack source token"),
-            new Option<string>(["--betterstack-endpoint"],  description: "The Better Stack ingesting endpoint"),
-            new Option<int?>(["--listen-ports"],  description: "The port to listen on", getDefaultValue: () => null),
-            new Option<string>(["--listen-urls"],  description: "The URL to listen on", getDefaultValue: () => "http://localhost:8080"),
-            new Option<string>(["--certificate-path"],  description: "The path to the certificate file"),
-            new Option<string>(["--certificate-password"],  description: "The password for the certificate file")
+            hostname, appname, displayname, services, secrets, secretsPassphrase, configfile, storage,
+            privacyPolicy, seqUrl, seqApiKey, betterStackSourceToken, betterStackEndpoint,
+            listenPorts, listenUrls, certificatePath, certificatePassword
         };
 
-        command.Handler = CommandHandler.Create<CommandLineArguments>(SetEnvFromCommandlineArgs);
+        command.SetAction(result => SetEnvFromCommandlineArgs(new CommandLineArguments(
+            Hostname: result.GetValue(hostname),
+            AppName: result.GetValue(appname),
+            DisplayName: result.GetValue(displayname),
+            Services: result.GetValue(services),
+            Secrets: result.GetValue(secrets),
+            SecretsPassphrase: result.GetValue(secretsPassphrase),
+            ConfigFile: result.GetValue(configfile),
+            Storage: result.GetValue(storage),
+            PrivacyPolicy: result.GetValue(privacyPolicy),
+            SeqUrl: result.GetValue(seqUrl),
+            SeqApiKey: result.GetValue(seqApiKey),
+            BetterStackSourceToken: result.GetValue(betterStackSourceToken),
+            BetterStackEndpoint: result.GetValue(betterStackEndpoint),
+            ListenPorts: result.GetValue(listenPorts),
+            ListenUrls: result.GetValue(listenUrls),
+            CertificatePath: result.GetValue(certificatePath),
+            CertificatePassword: result.GetValue(certificatePassword)
+        )));
 
         return command;
     }
@@ -388,7 +409,7 @@ public static class ConfigurationLoader
             CreateCommand()
         };
 
-        var res = root.Invoke(args);
+        var res = root.Parse(args).Invoke();
         if (res != 0)
             Environment.Exit(res);
 
