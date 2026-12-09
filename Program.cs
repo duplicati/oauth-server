@@ -35,7 +35,9 @@ var appContext = new ApplicationContext(
 
 var builder = WebApplication.CreateBuilder(args);
 var logConfiguration = new LoggerConfiguration()
-    // Each request is logged when it starts and when it finishes; skip the endpoint entries in between
+    // The built-in request entries include the full query string, which carries authorization codes
+    // and other secrets. They are turned off, and each request is logged once by the middleware below.
+    .MinimumLevel.Override("Microsoft.AspNetCore.Hosting.Diagnostics", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.AspNetCore.Routing.EndpointMiddleware", LogEventLevel.Warning)
     .WriteTo.Console();
 builder.Host.UseSerilog();
@@ -58,7 +60,49 @@ if (!string.IsNullOrWhiteSpace(appconfig.BetterStackSourceToken))
 Log.Logger = logConfiguration
     .CreateLogger();
 
+// Report where the V1 tokens are stored, so a missing or unexpected storage is visible in the log.
+// Only the type is logged, as the storage string can contain credentials.
+if (storage == null)
+    Log.Warning("No storage is configured; only V2 tokens are issued, and V1 tokens cannot be refreshed or revoked");
+else
+    Log.Information("V1 tokens are stored in {StorageType} storage",
+        appconfig.StorageString.IndexOf("://") < 0 ? "file" : appconfig.StorageString.Substring(0, appconfig.StorageString.IndexOf("://")));
+
 var app = builder.Build();
+
+// Logs each request once, when it has finished.
+// Only the query parameters listed here are logged, as the rest can hold secrets,
+// such as the authorization code and state in the login callback.
+string[] loggedQueryParameters = ["id", "type"];
+const int maxLoggedQueryValueLength = 64;
+
+app.Use(async (context, next) =>
+{
+    var started = System.Diagnostics.Stopwatch.GetTimestamp();
+    try
+    {
+        await next(context);
+    }
+    finally
+    {
+        var query = string.Join("&", loggedQueryParameters
+            .Where(context.Request.Query.ContainsKey)
+            .Select(x =>
+            {
+                var value = context.Request.Query[x].ToString();
+                if (value.Length > maxLoggedQueryValueLength)
+                    value = value.Substring(0, maxLoggedQueryValueLength) + "...";
+                return $"{x}={value}";
+            }));
+
+        Log.Information("Request {Method} {Path}{Query} finished with {StatusCode} in {Elapsed:0.0} ms",
+            context.Request.Method,
+            context.Request.Path.Value,
+            query.Length == 0 ? "" : "?" + query,
+            context.Response.StatusCode,
+            System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+    }
+});
 
 // Support LetsEncrypt
 var le_path = Path.Combine(Directory.GetCurrentDirectory(), @".well-known");
@@ -83,7 +127,8 @@ const string contentSecurityPolicy =
     "img-src 'self' data: https:; " +
     "connect-src 'self'; " +
     "form-action 'self'; " +
-    "base-uri 'none'";
+    "base-uri 'none'; " +
+    "frame-ancestors 'none'";
 
 app.Use((context, next) =>
 {

@@ -19,6 +19,11 @@ public static class CompleteLogin
     private static readonly TimeSpan SuccessTokenLifetime = TimeSpan.FromSeconds(30);
 
     /// <summary>
+    /// The amount of time the state remains valid after the callback has been received
+    /// </summary>
+    private static readonly TimeSpan CompletedStateLifetime = TimeSpan.FromSeconds(60);
+
+    /// <summary>
     /// Handles a login completion request
     /// </summary>
     /// <param name="context">The http context</param>
@@ -49,7 +54,11 @@ public static class CompleteLogin
         if (string.IsNullOrEmpty(nonce) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(nonce), Encoding.UTF8.GetBytes(state.BrowserNonce)))
             throw new UserReportedHttpException("The login was not started in this browser, or cookies are blocked. Please start the login again.");
 
-        context.Response.Cookies.Delete(cookieName, StartLogin.StateCookieOptions(service));
+        // The callback has been received, so the state and its cookie are only kept for a short while
+        appContext.ActiveRequests.SetValue(state, stateKey, CompletedStateLifetime);
+        var cookieOptions = StartLogin.StateCookieOptions(service);
+        cookieOptions.MaxAge = CompletedStateLifetime;
+        context.Response.Cookies.Append(cookieName, nonce, cookieOptions);
 
         var additionalData = new Dictionary<string, string>();
         if (service.AdditionalElements != null)

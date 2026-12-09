@@ -77,6 +77,30 @@ public class StorageProvider
     private record OAuthEntry(string access_token, string refresh_token, long expires, long expires_in);
 
     /// <summary>
+    /// The length of a key id, which is a guid without separators
+    /// </summary>
+    private const int KeyIdLength = 32;
+
+    /// <summary>
+    /// Checks if the key id has the format of the ids created by <see cref="CreateAuthTokenAsync"/>.
+    /// The key id is used as the name of the stored entry, so nothing else is passed on to the storage.
+    /// </summary>
+    /// <param name="keyId">The key id to check</param>
+    /// <returns><c>true</c> if the key id is 32 hex characters; <c>false</c> otherwise</returns>
+    public static bool IsValidKeyId(string? keyId)
+        => keyId != null && keyId.Length == KeyIdLength && keyId.All(char.IsAsciiHexDigit);
+
+    /// <summary>
+    /// Throws if the key id is not valid
+    /// </summary>
+    /// <param name="keyId">The key id to check</param>
+    private static void EnsureValidKeyId(string keyId)
+    {
+        if (!IsValidKeyId(keyId))
+            throw new ArgumentException("Invalid key id", nameof(keyId));
+    }
+
+    /// <summary>
     /// Creates a new auth-token
     /// </summary>
     /// <param name="serviceId">The service to create it for</param>
@@ -194,8 +218,11 @@ public class StorageProvider
     /// <param name="data">The data to write</param>
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>An awaitable task</returns>
-    private  Task WriteEntryAsync(string key, Stream data, CancellationToken cancellationToken)
-        => m_storage.WriteAsync(key, data, cancellationToken);
+    private Task WriteEntryAsync(string key, Stream data, CancellationToken cancellationToken)
+    {
+        EnsureValidKeyId(key);
+        return m_storage.WriteAsync(key, data, cancellationToken);
+    }
 
     /// <summary>
     /// Reads an encrypted entry from persistent storage
@@ -204,7 +231,10 @@ public class StorageProvider
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>An awaitable task</returns>
     private async Task<Stream> ReadEntryAsync(string key, CancellationToken cancellationToken)
-        => await m_storage.ReadAsync(key, cancellationToken) ?? throw new KeyNotFoundException();
+    {
+        EnsureValidKeyId(key);
+        return await m_storage.ReadAsync(key, cancellationToken) ?? throw new KeyNotFoundException();
+    }
 
     /// <summary>
     /// Deletes an entry from persistent storage
@@ -213,5 +243,8 @@ public class StorageProvider
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>An awaitable task</returns>
     private Task DeleteEntryAsync(string key, CancellationToken cancellationToken)
-        => m_storage.DeleteAsync(key, cancellationToken);
+    {
+        EnsureValidKeyId(key);
+        return m_storage.DeleteAsync(key, cancellationToken);
+    }
 }

@@ -56,6 +56,12 @@ public static class CompleteRevoke
             var keyId = parts[0];
             var password = parts[1];
 
+            if (!StorageProvider.IsValidKeyId(keyId))
+            {
+                result = "Error: Invalid AuthId format";
+                throw new UserReportedHttpException("Invalid AuthId format");
+            }
+
             // Make sure the password is correct
             var entry = await appContext.Storage.GetFromKeyIdAsync(keyId, password, context.RequestAborted);
 

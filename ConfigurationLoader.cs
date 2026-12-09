@@ -92,21 +92,18 @@ public static class ConfigurationLoader
     private const string ConfigResourceFilename = "config.json";
 
     /// <summary>
-    /// The values expected in the secrets file or env
+    /// Matches a placeholder, such as <c>%GD_CLIENT_ID%</c>, that was not replaced with a value
     /// </summary>
-    private static readonly ImmutableArray<string> SecretKeysNames = new string[] {
-        "GCS_CLIENT_ID",
-        "GCS_CLIENT_SECRET",
-        "WL_CLIENT_ID",
-        "WL_CLIENT_SECRET",
-        "MSGRAPH_CLIENT_ID",
-        "MSGRAPH_CLIENT_SECRET",
-        "BOX_CLIENT_ID",
-        "BOX_CLIENT_SECRET",
-        "DROPBOX_CLIENT_ID",
-        "DROPBOX_CLIENT_SECRET",
-        "JOTTA_CLIENT_SECRET",
-    }.ToImmutableArray();
+    private static readonly System.Text.RegularExpressions.Regex UnresolvedPlaceholder =
+        new System.Text.RegularExpressions.Regex(@"^%[^%\s]+%$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// Checks if a credential has a usable value
+    /// </summary>
+    /// <param name="value">The value to check</param>
+    /// <returns><c>true</c> if the value is set and is not a placeholder; <c>false</c> otherwise</returns>
+    private static bool IsConfiguredCredential(string? value)
+        => !string.IsNullOrWhiteSpace(value) && !UnresolvedPlaceholder.IsMatch(value.Trim());
 
     /// <summary>
     /// The deserializer options to use when reading settings
@@ -321,7 +318,7 @@ public static class ConfigurationLoader
         var secrets = new Option<string>("--secrets") { Description = "The secrets file" };
         var secretsPassphrase = new Option<string>("--secrets-passphrase") { Description = "The passphrase to decrypt the secrets file" };
         var configfile = new Option<string>("--configfile") { Description = "The configuration file" };
-        var storage = new Option<string>("--storage") { Description = "The storage destination", DefaultValueFactory = _ => "file://./tokens?pathmapped=true" };
+        var storage = new Option<string>("--storage") { Description = "The storage destination for V1 tokens; if not set, only V2 tokens are issued" };
         var privacyPolicy = new Option<string>("--privacy-policy") { Description = "The URL to the privacy policy" };
         var seqUrl = new Option<string>("--seq-url") { Description = "The Seq logging URL" };
         var seqApiKey = new Option<string>("--seq-apikey") { Description = "The Seq API key" };
@@ -339,7 +336,15 @@ public static class ConfigurationLoader
             listenPorts, listenUrls, certificatePath, certificatePassword
         };
 
-        command.SetAction(result => SetEnvFromCommandlineArgs(new CommandLineArguments(
+        // The names of the options given on the command line, without the dashes, which matches
+        // the property names. Options that only have their default value are not included.
+        HashSet<string> GivenOptions(ParseResult result)
+            => command.Options
+                .Where(x => result.GetResult(x) is { Implicit: false })
+                .Select(x => x.Name.TrimStart('-').Replace("-", ""))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        command.SetAction(result => SetEnvFromCommandlineArgs(GivenOptions(result), new CommandLineArguments(
             Hostname: result.GetValue(hostname),
             AppName: result.GetValue(appname),
             DisplayName: result.GetValue(displayname),
@@ -365,10 +370,30 @@ public static class ConfigurationLoader
     /// <summary>
     /// Sets the environment variables from the command line arguments
     /// </summary>
-    /// <param name="args">The parsed arguments
-    private static void SetEnvFromCommandlineArgs(CommandLineArguments args)
+    /// <remarks>
+    /// An option given on the command line is always used. An option that was not given
+    /// only gets its default value if the environment variable is not set, so a deployment
+    /// can be configured with environment variables alone.
+    /// </remarks>
+    /// <param name="givenOptions">The names of the options that were given on the command line</param>
+    /// <param name="args">The parsed arguments</param>
+    private static void SetEnvFromCommandlineArgs(HashSet<string> givenOptions, CommandLineArguments args)
     {
-        if (!string.IsNullOrWhiteSpace(args.Storage))
+        static string EnvName(string propertyName)
+            => EnvNameMap.GetValueOrDefault(propertyName, propertyName).ToUpperInvariant();
+
+        bool UseEnvironmentValue(string propertyName)
+            => !givenOptions.Contains(propertyName)
+                && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(EnvName(propertyName)));
+
+        // The default listen url is not used if the ports are set, as the url would take precedence over the ports
+        var portsAreSet = args.ListenPorts != null
+            || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS"))
+            || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_HTTPS_PORTS"));
+        if (portsAreSet && !givenOptions.Contains(nameof(CommandLineArguments.ListenUrls)))
+            args = args with { ListenUrls = null };
+
+        if (!string.IsNullOrWhiteSpace(args.Storage) && !UseEnvironmentValue(nameof(CommandLineArguments.Storage)))
         {
             if (args.Storage.IndexOf("://") < 0)
                 args = args with { Storage = $"file://{args.Storage}?pathmapped=true" };
@@ -388,11 +413,8 @@ public static class ConfigurationLoader
         args.GetType().GetProperties().ToList().ForEach(x =>
         {
             var value = x.GetValue(args);
-            if (value != null)
-            {
-                var name = EnvNameMap.GetValueOrDefault(x.Name, x.Name).ToUpperInvariant();
-                Environment.SetEnvironmentVariable(name, value.ToString());
-            }
+            if (value != null && !UseEnvironmentValue(x.Name))
+                Environment.SetEnvironmentVariable(EnvName(x.Name), value.ToString());
         });
 
     }
@@ -497,8 +519,9 @@ public static class ConfigurationLoader
     /// <returns>The services in the system</returns>
     public static IEnumerable<ServiceConfiguration> LoadServices(ApplicationConfiguration configuration)
     {
-        // Set up clearing of secrets so we can just look for empty secrets
-        var translationvalues = SecretKeysNames.ToDictionary(x => x, x => string.Empty);
+        // The placeholders are replaced with values from the secrets file or the environment.
+        // A placeholder with no value is left as-is, and disables the service below.
+        var translationvalues = new Dictionary<string, string>();
 
         translationvalues[DefaultCallbackUri] = $"https://{configuration.Hostname}/logged-in";
         translationvalues[Hostname] = configuration.Hostname;
@@ -591,7 +614,8 @@ public static class ConfigurationLoader
 
                 return result;
             })
-            .Where(config => !string.IsNullOrWhiteSpace(config.ClientId) && !string.IsNullOrWhiteSpace(config.ClientSecret));
+            // A service is only enabled if both credentials are set, and not left as a placeholder
+            .Where(config => IsConfiguredCredential(config.ClientId) && IsConfiguredCredential(config.ClientSecret));
     }
 
     /// <summary>

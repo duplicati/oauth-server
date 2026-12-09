@@ -15,11 +15,15 @@ public static class Refresh
     /// <returns>The awaitable token</returns>
     public static async Task Handle(HttpContext context, ApplicationContext appContext)
     {
+        // The AuthID is never read from the query string, as urls are kept in logs and caches
+        if (context.Request.Query.ContainsKey("authid"))
+            throw new UserReportedHttpException("The AuthID must be sent in the X-AuthID header or as form data in a POST request, not in the url");
+
         string? authId;
         if (context.Request.Method == "POST")
             authId = context.Request.HasFormContentType ? context.Request.Form["authid"].FirstOrDefault() : null;
         else if (context.Request.Method == "GET")
-            authId = context.Request.Query["authid"].FirstOrDefault();
+            authId = null;
         else
             throw new UserReportedHttpException("Invalid HTTP method", System.Net.HttpStatusCode.MethodNotAllowed);
 
@@ -81,6 +85,9 @@ public static class Refresh
 
         var keyId = parts[0];
         var password = parts[1];
+
+        if (!StorageProvider.IsValidKeyId(keyId))
+            throw new UserReportedHttpException("Invalid AuthId format");
 
         var cacheKey = QueryStringBuilder.Build("/v1/token", ("password", password.HashToBase64String()), ("id", keyId));
 
