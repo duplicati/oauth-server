@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace OAuthServer.Handler;
 
@@ -29,7 +28,6 @@ public static class CompleteLogin
         // Grab the assigned state and generated code
         var stateKey = context.Request.Query["state"].FirstOrDefault();
         var code = context.Request.Query["code"].FirstOrDefault();
-        var token = context.Request.Query["token"].FirstOrDefault();
 
         if (string.IsNullOrEmpty(stateKey) || string.IsNullOrEmpty(code))
             throw new UserReportedHttpException("Missing state or code in callback");
@@ -64,13 +62,9 @@ public static class CompleteLogin
                     additionalData[element] = v;
             }
 
-        var redirect_uri = service.RedirectUri;
-        if (!string.IsNullOrWhiteSpace(token))
-            redirect_uri = QueryHelpers.AddQueryString(redirect_uri, "token", token);
-
         var req = new[] {
             ("client_id", service.ClientId),
-            ("redirect_uri", redirect_uri),
+            ("redirect_uri", service.RedirectUri),
             ("client_secret", service.ClientSecret),
             ("code", code),
             // ("state", stateKey),
