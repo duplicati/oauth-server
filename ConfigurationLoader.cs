@@ -648,7 +648,8 @@ public static class ConfigurationLoader
                 AuthId = data.AuthId,
                 Service = data.Service,
                 DeAuthLink = data.DeAuthLink ?? string.Empty,
-                AdditionalData = data.AdditionalData ?? []
+                AdditionalData = data.AdditionalData ?? [],
+                OpenerOrigin = data.OpenerOrigin ?? string.Empty
             }),
 
             data => cliFileTemplate(new
@@ -657,7 +658,7 @@ public static class ConfigurationLoader
                 LongAppName = configuration.DisplayName,
                 Id = data.Id,
                 Service = data.Service,
-                FetchToken = data.FetchToken
+                OpenerOrigin = data.OpenerOrigin ?? string.Empty
             }),
 
             policyTemplate(new

@@ -15,7 +15,6 @@ public static class CliToken
     /// <returns>The awaitable token</returns>
     public static Task Handle(HttpContext context, ApplicationContext appContext)
     {
-        var fetchTokenKey = context.Request.Query["token"].FirstOrDefault();
         var id = context.Request.Query["id"].FirstOrDefault() ?? string.Empty;
         var service = appContext.Services.GetValueOrDefault(id);
 
@@ -31,7 +30,7 @@ public static class CliToken
             appContext.Render.CliToken(new TemplateRenderers.CliTokenTemplateRenderArgs(
                 Id: service.Id,
                 Service: service.Name,
-                FetchToken: fetchTokenKey
+                OpenerOrigin: OpenerOrigin.FromRequest(context, appContext)
             ))
         );
     }

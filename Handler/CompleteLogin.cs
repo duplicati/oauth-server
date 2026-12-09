@@ -14,11 +14,6 @@ namespace OAuthServer.Handler;
 public static class CompleteLogin
 {
     /// <summary>
-    /// The amount of time the token is stored in memory after being generated, if invoked with a fetch token
-    /// </summary>
-    private static readonly TimeSpan SuccessTokenLifetime = TimeSpan.FromSeconds(30);
-
-    /// <summary>
     /// The amount of time the state remains valid after the callback has been received
     /// </summary>
     private static readonly TimeSpan CompletedStateLifetime = TimeSpan.FromSeconds(60);
@@ -109,6 +104,10 @@ public static class CompleteLogin
         var json = await data.Content.ReadAsStringAsync(context.RequestAborted);
         ProviderResponse.EnsureAccepted(data, json, "The authorization code was rejected by the provider");
 
+        // The page is html, and has the AuthID, so it must not be kept by the browser or a proxy
+        context.Response.ContentType = "text/html";
+        context.Response.Headers.CacheControl = "no-store";
+
         if (service.AccessTokenOnly)
         {
             var accResp = JsonSerializer.Deserialize<OAuthAccessTokenOnlyResponse>(json);
@@ -126,7 +125,8 @@ public static class CompleteLogin
                     Service: service.Name,
                     AuthId: access_token,
                     DeAuthLink: deauth_link,
-                    AdditionalData: additionalData
+                    AdditionalData: additionalData,
+                    OpenerOrigin: state.OpenerOrigin
                 ))
             );
 
@@ -143,7 +143,8 @@ public static class CompleteLogin
                     Service: service.Name,
                     AuthId: $"Server error, you must de-authorize {appContext.Configuration.AppName}",
                     DeAuthLink: service.DeAuthLink,
-                    AdditionalData: additionalData
+                    AdditionalData: additionalData,
+                    OpenerOrigin: state.OpenerOrigin
                 ))
             );
 
@@ -154,16 +155,13 @@ public static class CompleteLogin
             ? $"v2:{service.Id}:{resp.refresh_token}"
             : await appContext.Storage.CreateAuthTokenAsync(service.Id, json, context.RequestAborted);
 
-        FetchToken? fetchToken;
-        if (!string.IsNullOrWhiteSpace(state.Token) && (fetchToken = appContext.FetchTokens.GetValue(state.Token)) != null)
-            appContext.FetchTokens.SetValue(new FetchToken(authid, null), state.Token, SuccessTokenLifetime);
-
         await context.Response.WriteAsync(
             appContext.Render.LoggedIn(new TemplateRenderers.LoggedInRenderArgs(
                 Service: service.Name,
                 AuthId: authid,
                 DeAuthLink: null,
-                AdditionalData: additionalData
+                AdditionalData: additionalData,
+                OpenerOrigin: state.OpenerOrigin
             ))
         );
     }

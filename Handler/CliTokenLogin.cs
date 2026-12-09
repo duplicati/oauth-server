@@ -8,11 +8,6 @@ namespace OAuthServer.Handler;
 public static class CliTokenLogin
 {
     /// <summary>
-    /// The amount of time the token is stored in memory after being generated, if invoked with a fetch token
-    /// </summary>
-    private static readonly TimeSpan SuccessTokenLifetime = TimeSpan.FromSeconds(30);
-
-    /// <summary>
     /// Handles a cli token login request
     /// </summary>
     /// <param name="context">The http context</param>
@@ -25,7 +20,6 @@ public static class CliTokenLogin
 
         var serviceId = context.Request.Form["id"].FirstOrDefault() ?? string.Empty;
         var token = context.Request.Form["token"].FirstOrDefault();
-        var fetchTokenKey = context.Request.Form["fetchtoken"].FirstOrDefault();
 
         if (string.IsNullOrWhiteSpace(token) || token.Length < 6)
             throw new UserReportedHttpException("Invalid token");
@@ -65,20 +59,21 @@ public static class CliTokenLogin
         var json = await data.Content.ReadAsStringAsync(context.RequestAborted);
         ProviderResponse.EnsureAccepted(data, json, "The token was rejected by the provider");
 
+        // The page is html, and has the AuthID, so it must not be kept by the browser or a proxy
+        context.Response.ContentType = "text/html";
+        context.Response.Headers.CacheControl = "no-store";
+
         var resp = JsonSerializer.Deserialize<OAuthResponse>(json)
             ?? throw new Exception("Failed to deserialize JSON response");
 
         var authid = $"v2:{service.Id}:{resp.access_token}";
-        FetchToken? fetchToken;
-        if (!string.IsNullOrWhiteSpace(fetchTokenKey) && (fetchToken = appContext.FetchTokens.GetValue(fetchTokenKey)) != null)
-            appContext.FetchTokens.SetValue(new FetchToken(authid, null), fetchTokenKey, SuccessTokenLifetime);
-
         await context.Response.WriteAsync(
             appContext.Render.LoggedIn(new TemplateRenderers.LoggedInRenderArgs(
                 Service: service.Name,
                 AuthId: authid,
                 DeAuthLink: null,
-                AdditionalData: []
+                AdditionalData: [],
+                OpenerOrigin: OpenerOrigin.FromRequest(context, appContext)
             ))
         );
     }

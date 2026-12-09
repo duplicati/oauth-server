@@ -7,7 +7,6 @@ namespace OAuthServer;
 /// <param name="Services">The configured and enabled services</param>
 /// <param name="HttpClient">The shared <see cref="HttpClient"/></param>
 /// <param name="ActiveRequests">The active requests cache</param>
-/// <param name="FetchTokens">The active fetch tokens cache</param>
 /// <param name="AccessTokens">The current access tokens cache</param>
 /// <param name="Render">The render helper</param>
 public sealed record ApplicationContext(
@@ -15,7 +14,6 @@ public sealed record ApplicationContext(
     IReadOnlyDictionary<string, ServiceConfiguration> Services,
     HttpClient HttpClient,
     MemCacher<RequestState> ActiveRequests,
-    MemCacher<FetchToken> FetchTokens,
     MemCacher<AccessToken> AccessTokens,
     TemplateRenderers Render,
     StorageProvider? Storage
@@ -25,24 +23,14 @@ public sealed record ApplicationContext(
 /// Record for keeping state during the login sequence
 /// </summary>
 /// <param name="ServiceId">The service id</param>
-/// <param name="Token">The optional fetch token</param>
 /// <param name="UseV2">Flag indicating if the token should be a V2 token with no storage</param>
 /// <param name="BrowserNonce">The value of the cookie given to the browser that started the login</param>
+/// <param name="OpenerOrigin">The origin of the page that opened the login, if known</param>
 public sealed record RequestState(
     string ServiceId,
-    string? Token,
     bool UseV2,
-    string BrowserNonce
-);
-
-/// <summary>
-/// The active fetch token
-/// </summary>
-/// <param name="AuthId">The resulting auth-id</param>
-/// <param name="ErrorMessage">Any error message associated with the token</param>
-public sealed record FetchToken(
-    string? AuthId,
-    string? ErrorMessage
+    string BrowserNonce,
+    string? OpenerOrigin
 );
 
 /// <summary>
@@ -107,11 +95,13 @@ public sealed record TemplateRenderers(
     /// <param name="AuthId">The auth id</param>
     /// <param name="DeAuthLink">The de-auth link</param>
     /// <param name="AdditionalData">Any additional data</param>
+    /// <param name="OpenerOrigin">The origin of the page that opened the login, if known</param>
     public sealed record LoggedInRenderArgs(
         string Service,
         string AuthId,
         string? DeAuthLink,
-        Dictionary<string, string> AdditionalData
+        Dictionary<string, string> AdditionalData,
+        string? OpenerOrigin
     );
 
     /// <summary>
@@ -119,11 +109,11 @@ public sealed record TemplateRenderers(
     /// </summary>
     /// <param name="Id">The service id</param>
     /// <param name="Service">The service name</param>
-    /// <param name="FetchToken">The fetch token</param>
+    /// <param name="OpenerOrigin">The origin of the page that opened the login, if known</param>
     public sealed record CliTokenTemplateRenderArgs(
         string Id,
         string Service,
-        string? FetchToken
+        string? OpenerOrigin
     );
 
     /// <summary>

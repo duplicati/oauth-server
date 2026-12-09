@@ -46,11 +46,4 @@ public class MemCacher<T>
     {
         m_cache.Set(key, value, duration ?? DEFAULT_DURATION);
     }
-
-    /// <summary>
-    /// Removes the value from the cache
-    /// </summary>
-    /// <param name="key">The key to remove</param>
-    public void Remove(string key)
-        => m_cache.Remove(key);
 }

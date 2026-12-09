@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/site.css">
 </head>
 
-<body>
+<body data-opener-origin="{{OpenerOrigin}}">
     <div class="jumbotron">
         <h1>{{AppName}} for {{Service}}</h1>
         <p>Use these credentials for {{AppName}}:</p>
@@ -22,6 +22,14 @@
         <pre id="user-id">{{AuthId}}</pre>
         </p>
         <p id="auth-token" hidden>{{AuthId}}</p>
+
+        <div id="send-confirm" hidden>
+            <p>The application at <strong id="send-origin"></strong> is waiting to receive this AuthID.</p>
+            <p class="small-note">Only continue if you started this login from your own {{AppName}} at that address.
+                Whoever receives the AuthID gets access to your {{Service}} account.</p>
+            <button id="send-button" class="btn btn-primary btn-lg" type="button">Send AuthID to the application</button>
+        </div>
+        <p id="send-done" hidden>The AuthID has been sent to <strong id="sent-origin"></strong>, you can close this window now.</p>
         {{#if DeAuthLink}}
         <p id="deauth-gdrive">Visit your <a href="{{DeAuthLink}}">App Permissions</a> page to
             de-authorize {{AppName}}</p>

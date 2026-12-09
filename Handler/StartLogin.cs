@@ -57,11 +57,6 @@ public static class StartLogin
         if (service == null)
             throw new UserReportedHttpException("Service not supported");
 
-        // Pass the fetch token if we are set up
-        var token = context.Request.Query["token"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(token) || appContext.FetchTokens.GetValue(token) == null)
-            token = null;
-
         // We should use V2, unless storage is configured
         var useV2 = appContext.Storage == null || service.PreferV2;
 
@@ -69,7 +64,7 @@ public static class StartLogin
         // The nonce is only given to this browser, so the callback can check
         // that the login is completed in the browser that started it
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var state = new RequestState(service.Id, token, useV2, nonce);
+        var state = new RequestState(service.Id, useV2, nonce, OpenerOrigin.FromRequest(context, appContext));
         var statekey = Guid.NewGuid().ToString("N");
 
         // Just in case....
