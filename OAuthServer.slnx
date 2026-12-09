@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="OAuthServer.csproj" />
+  <Project Path="Server/OAuthServer.csproj" />
+  <Project Path="Tests/OAuthServer.Tests.csproj" />
 </Solution>

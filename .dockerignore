@@ -1,6 +1,8 @@
 .git/
 .vscode/
-bin/
-obj/
+**/bin/
+**/obj/
 out/
 TestResults/
+Tests/
+storage/

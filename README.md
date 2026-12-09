@@ -5,7 +5,7 @@ In the current form, the OAuth handler can be used to set up a self-hosted OAuth
 
 # Usage
 
-Look in the [./config.json](./config.json) file to see the setup. The default `config.json` file can be used as-is for most uses, or a custom file can be used to add/tweak the configuration. The `config.json` file is embedded in the application and loaded, if no config file is supplied.
+Look in the [./Server/config.json](./Server/config.json) file to see the setup. The default `config.json` file can be used as-is for most uses, or a custom file can be used to add/tweak the configuration. The `config.json` file is embedded in the application and loaded, if no config file is supplied.
 
 ## Environment variables
 
