@@ -27,10 +27,12 @@ public sealed record ApplicationContext(
 /// <param name="ServiceId">The service id</param>
 /// <param name="Token">The optional fetch token</param>
 /// <param name="UseV2">Flag indicating if the token should be a V2 token with no storage</param>
+/// <param name="BrowserNonce">The value of the cookie given to the browser that started the login</param>
 public sealed record RequestState(
     string ServiceId,
     string? Token,
-    bool UseV2
+    bool UseV2,
+    string BrowserNonce
 );
 
 /// <summary>
@@ -93,10 +95,8 @@ public sealed record TemplateRenderers(
     /// <summary>
     /// Renders the index page
     /// </summary>
-    /// <param name="RedirectId">The redirect id</param>
     /// <param name="Providers">The list of providers</param>
     public sealed record IndexTemplateRenderArgs(
-        string? RedirectId,
         IReadOnlyList<RenderedServiceItem> Providers
     );
 

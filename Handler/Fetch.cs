@@ -36,6 +36,9 @@ public static class Fetch
         if (string.IsNullOrWhiteSpace(fetchToken.AuthId))
             return WriteWrappedJsonAsync(context, new { wait = "Not ready" });
 
+        // The AuthID can only be fetched once
+        appContext.FetchTokens.Remove(token);
+
         return WriteWrappedJsonAsync(context, new { authid = fetchToken.AuthId });
     }
 

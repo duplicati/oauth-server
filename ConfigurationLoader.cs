@@ -611,7 +611,6 @@ public static class ConfigurationLoader
         return new TemplateRenderers(
             data => indexTemplate(new
             {
-                RedirectId = data.RedirectId,
                 Providers = data.Providers,
                 AppName = configuration.AppName,
                 LongAppName = configuration.DisplayName,

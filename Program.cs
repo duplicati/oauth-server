@@ -96,11 +96,6 @@ app.Use((context, next) =>
     return next(context);
 });
 
-/*
-    // TODO: Implement this if it is still being used
-    ('/token-state', TokenStateHandler),
-*/
-
 app.MapGet("/login", ctx => OAuthServer.Handler.StartLogin.Handle(ctx, appContext));
 app.MapGet("/logged-in", ctx => OAuthServer.Handler.CompleteLogin.Handle(ctx, appContext));
 app.MapGet("/privacy-policy", ctx => OAuthServer.Handler.PrivacyPolicy.Handle(ctx, appContext));

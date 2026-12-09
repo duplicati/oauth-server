@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -39,6 +41,15 @@ public static class CompleteLogin
         var service = appContext.Services.GetValueOrDefault(state.ServiceId);
         if (service == null)
             throw new Exception("Service Id was invalid");
+
+        // The login must be completed in the browser that started it,
+        // otherwise a state created by someone else could be used to receive the AuthID
+        var cookieName = StartLogin.StateCookieName(stateKey);
+        var nonce = context.Request.Cookies[cookieName];
+        if (string.IsNullOrEmpty(nonce) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(nonce), Encoding.UTF8.GetBytes(state.BrowserNonce)))
+            throw new UserReportedHttpException("The login was not started in this browser, or cookies are blocked. Please start the login again.");
+
+        context.Response.Cookies.Delete(cookieName, StartLogin.StateCookieOptions(service));
 
         var additionalData = new Dictionary<string, string>();
         if (service.AdditionalElements != null)
